@@ -3,6 +3,6 @@ export interface Task {
     title: string;
     description: string;
     completed: boolean;
-    reminderDate: Date | null;
+    reminderDate: string | null;
     notificationId: string | null;
 }
