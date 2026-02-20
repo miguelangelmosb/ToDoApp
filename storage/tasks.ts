@@ -57,11 +57,19 @@ export const deleteTask = async (id: string): Promise<boolean> => {
     }
 };
 
-export const updateTask = async (updatedTask: Task) => {
-    const tasks = await loadTasks();
-    const index = tasks.findIndex((t) => t.id === updatedTask.id);
-    if (index !== -1) {
+export const updateTask = async (updatedTask: Task): Promise<boolean> => {
+    try {
+        const tasks = await loadTasks();
+        const index = tasks.findIndex((t) => t.id === updatedTask.id);
+        if (index === -1) {
+            console.warn("Tarea no encontrada", updatedTask.id);
+            return false;
+        }
         tasks[index] = updatedTask;
         await saveTasks(tasks);
+        return true;
+    } catch (error) {
+        console.error("Error al actualizar la tarea:", error);
+        return false;
     }
 };
