@@ -21,10 +21,23 @@ export const saveTasks = async (tasks: Task[]) => {
     }
 };
 
-export const saveTask = async (task: Task) => {
-    const tasks = await loadTasks();
-    tasks.push(task);
-    await saveTasks(tasks);
+export const saveTask = async (task: Task): Promise<boolean> => {
+    try {
+        const tasks = await loadTasks();
+
+        if (tasks.some((t) => t.id === task.id)) {
+            console.warn("Tarea duplicada", task.id);
+            return false;
+        }
+
+        tasks.push(task);
+        await saveTasks(tasks);
+        return true;
+
+    } catch (error) {
+        console.error("Error al guardar la tarea:", error);
+        return false;
+    }
 };
 
 export const deleteTask = async (id: string) => {
