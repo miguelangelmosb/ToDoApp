@@ -14,11 +14,7 @@ export const loadTasks = async (): Promise<Task[]> => {
 };
 
 export const saveTasks = async (tasks: Task[]) => {
-    try {
-        await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
-    } catch (error) {
-        console.error("Error al guardar las tareas:", error);
-    }
+    await AsyncStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
 };
 
 export const saveTask = async (task: Task): Promise<boolean> => {
