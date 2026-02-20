@@ -40,10 +40,21 @@ export const saveTask = async (task: Task): Promise<boolean> => {
     }
 };
 
-export const deleteTask = async (id: string) => {
-    const tasks = await loadTasks();
-    const filteredTasks = tasks.filter((t) => t.id !== id);
-    await saveTasks(filteredTasks);
+export const deleteTask = async (id: string): Promise<boolean> => {
+    try {
+        const tasks = await loadTasks();
+        const filteredTasks = tasks.filter((t) => t.id !== id);
+
+        if (filteredTasks.length === tasks.length) {
+            console.warn("Tarea no encontrada", id);
+            return false;
+        }
+        await saveTasks(filteredTasks);
+        return true;
+    } catch (error) {
+        console.error("Error al eliminar la tarea:", error);
+        return false;
+    }
 };
 
 export const updateTask = async (updatedTask: Task) => {
