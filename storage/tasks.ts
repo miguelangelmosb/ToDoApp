@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Task } from "../types/task";
+import { Task } from "../schemas/task.schema";
 
 const TASKS_KEY = "tasks";
 

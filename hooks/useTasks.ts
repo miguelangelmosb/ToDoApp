@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
+import { Task } from "../schemas/task.schema";
 import { deleteTask, loadTasks, saveTask, updateTask } from "../storage/tasks";
-import { Task } from "../types/task";
 
 export function useTasks() {
     const [tasks, setTasks] = useState<Task[]>([]);
