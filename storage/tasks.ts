@@ -1,12 +1,24 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Task } from "../schemas/task.schema";
+import { z } from "zod";
+import { Task, taskSchema } from "../schemas/task.schema";
 
 const TASKS_KEY = "tasks";
 
 export const loadTasks = async (): Promise<Task[]> => {
     try {
         const tasks = await AsyncStorage.getItem(TASKS_KEY);
-        return tasks ? JSON.parse(tasks) : [];
+        if (!tasks) return [];
+
+        const parsed = JSON.parse(tasks);
+
+        const result = z.array(taskSchema).safeParse(parsed);
+
+        if (!result.success) {
+            console.error("Error al validar las tareas:", result.error);
+            return [];
+        }
+
+        return result.data;
     } catch (error) {
         console.error("Error al cargar las tareas:", error);
         return [];
