@@ -1,25 +1,36 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
 import * as Crypto from "expo-crypto";
 import { useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTasks } from "../../hooks/useTasks";
+import { scheduleNotification } from "../../services/notifications";
 
 export default function Home() {
   const { tasks, loading, error, addTask, removeTask, editTask } = useTasks();
   const [title, setTitle] = useState("");
+  const [reminderDate, setReminderDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
   const handleAdd = async () => {
     if (!title.trim()) return;
+
+    let notifId: string | null = null;
+
+    if (reminderDate) {
+      notifId = await scheduleNotification(title.trim(), reminderDate);
+    }
 
     await addTask({
       id: Crypto.randomUUID(),
       title: title.trim(),
       completed: false,
-      reminderDate: null,
-      notificationId: null,
+      reminderDate: reminderDate ? reminderDate.toISOString() : null,
+      notificationId: notifId,
     });
 
     setTitle("");
+    setReminderDate(null);
   };
 
   if (loading) {
@@ -44,7 +55,7 @@ export default function Home() {
   return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>// Mis Tareas</Text>
-      <Text style={styles.subtitle}>ToDoApp=</Text>
+      <Text style={styles.subtitle}>ToDoApp</Text>
 
       <View style={styles.inputRow}>
         <TextInput
@@ -54,10 +65,32 @@ export default function Home() {
           placeholderTextColor="#484E56"
           style={styles.input}
         />
+        <TouchableOpacity style={styles.btnClock} onPress={() => setShowDatePicker(true)}>
+          <Text style={styles.btnClockText}>🔔</Text>
+        </TouchableOpacity>
         <TouchableOpacity style={styles.btnAdd} onPress={handleAdd}>
           <Text style={styles.btnAddText}>+</Text>
         </TouchableOpacity>
       </View>
+
+      {reminderDate && (
+        <Text style={styles.reminderText}>
+          ⏰ {reminderDate.toLocaleDateString()} {reminderDate.toLocaleTimeString()}
+        </Text>
+      )}
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={reminderDate || new Date()}
+          mode="datetime"
+          display="spinner"
+          minimumDate={new Date()}
+          onChange={(event, date) => {
+            setShowDatePicker(false);
+            if (date) setReminderDate(date);
+          }}
+        />
+      )}
 
       <View style={styles.separator} />
 
@@ -107,7 +140,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 12,
-    color: "#5C6370",
+    color: "#FF79C6",
     fontFamily: "Courier",
     marginBottom: 16,
   },
@@ -139,6 +172,24 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "700",
   },
+  btnClock: {
+    backgroundColor: "#1A1F29",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#1A1F29",
+  },
+  btnClockText: {
+    fontSize: 18,
+  },
+  reminderText: {
+    color: "#FF8F40",
+    fontSize: 12,
+    fontFamily: "Courier",
+    marginBottom: 10,
+  },
   separator: {
     height: 1,
     backgroundColor: "#1A1F29",
@@ -167,7 +218,7 @@ const styles = StyleSheet.create({
   taskTitleDone: {
     fontSize: 14,
     fontWeight: "500",
-    color: "#FF79C6",
+    color: "#5C6370",
     fontFamily: "Courier",
     textDecorationLine: "line-through",
   },
