@@ -14,7 +14,6 @@ export default function Home() {
     await addTask({
       id: Crypto.randomUUID(),
       title: title.trim(),
-      description: "",
       completed: false,
       reminderDate: null,
       notificationId: null,

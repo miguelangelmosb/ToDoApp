@@ -84,7 +84,6 @@ describe("saveTask", () => {
         const task = {
             id: "1",
             title: "Entrega Trabajo Final",
-            description: "ToDoApp",
             completed: false,
             reminderDate: null,
             notificationId: null,
