@@ -4,7 +4,7 @@ import { useState } from "react";
 import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTasks } from "../../hooks/useTasks";
-import { scheduleNotification } from "../../services/notifications";
+import { cancelNotification, scheduleNotification } from "../../services/notifications";
 
 export default function Home() {
   const { tasks, loading, error, addTask, removeTask, editTask } = useTasks();
@@ -31,6 +31,16 @@ export default function Home() {
 
     setTitle("");
     setReminderDate(null);
+  };
+
+  const handleRemove = async (id: string) => {
+    const task = tasks.find(t => t.id === id);
+
+    if (task?.notificationId) {
+      await cancelNotification(task.notificationId);
+    }
+
+    await removeTask(id);
   };
 
   if (loading) {
@@ -66,7 +76,7 @@ export default function Home() {
           style={styles.input}
         />
         <TouchableOpacity style={styles.btnClock} onPress={() => setShowDatePicker(true)}>
-          <Text style={styles.btnClockText}>🔔</Text>
+          <Text style={styles.btnClockText}>⌚</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.btnAdd} onPress={handleAdd}>
           <Text style={styles.btnAddText}>+</Text>
@@ -75,7 +85,7 @@ export default function Home() {
 
       {reminderDate && (
         <Text style={styles.reminderText}>
-          ⏰ {reminderDate.toLocaleDateString()} {reminderDate.toLocaleTimeString()}
+          ⌚ {reminderDate.toLocaleDateString()} {reminderDate.toLocaleTimeString()}
         </Text>
       )}
 
@@ -110,7 +120,7 @@ export default function Home() {
                 {item.completed ? "// completada ✓" : "// pendiente"}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => removeTask(item.id)}>
+            <TouchableOpacity onPress={() => handleRemove(item.id)}>
               <Text style={styles.btnDel}>✕</Text>
             </TouchableOpacity>
           </View>
