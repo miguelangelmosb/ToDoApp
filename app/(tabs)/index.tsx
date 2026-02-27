@@ -1,98 +1,272 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import DateTimePicker from "@react-native-community/datetimepicker";
+import * as Crypto from "expo-crypto";
+import { useState } from "react";
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTasks } from "../../hooks/useTasks";
+import { cancelNotification, scheduleNotification } from "../../services/notifications";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Home() {
+  const { tasks, loading, error, addTask, removeTask, editTask } = useTasks();
+  const [title, setTitle] = useState("");
+  const [reminderDate, setReminderDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
-export default function HomeScreen() {
+  const handleAdd = async () => {
+    if (!title.trim()) return;
+
+    let notifId: string | null = null;
+
+    if (reminderDate) {
+      notifId = await scheduleNotification(title.trim(), reminderDate);
+    }
+
+    await addTask({
+      id: Crypto.randomUUID(),
+      title: title.trim(),
+      completed: false,
+      reminderDate: reminderDate ? reminderDate.toISOString() : null,
+      notificationId: notifId,
+    });
+
+    setTitle("");
+    setReminderDate(null);
+  };
+
+  const handleRemove = async (id: string) => {
+    const task = tasks.find(t => t.id === id);
+
+    if (task?.notificationId) {
+      await cancelNotification(task.notificationId);
+    }
+
+    await removeTask(id);
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.loadingText}>Cargando...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <Text style={styles.errorText}>Error: {error}</Text>
+      </SafeAreaView>
+    );
+  }
+
+  const pendientes = tasks.filter(t => !t.completed).length;
+  const completadas = tasks.filter(t => t.completed).length;
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.title}>// Mis Tareas</Text>
+      <Text style={styles.subtitle}>ToDoApp</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <View style={styles.inputRow}>
+        <TextInput
+          value={title}
+          onChangeText={setTitle}
+          placeholder="nueva tarea..."
+          placeholderTextColor="#484E56"
+          style={styles.input}
+        />
+        <TouchableOpacity style={styles.btnClock} onPress={() => setShowDatePicker(true)}>
+          <Text style={styles.btnClockText}>⌚</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.btnAdd} onPress={handleAdd}>
+          <Text style={styles.btnAddText}>+</Text>
+        </TouchableOpacity>
+      </View>
+
+      {reminderDate && (
+        <Text style={styles.reminderText}>
+          ⌚ {reminderDate.toLocaleDateString()} {reminderDate.toLocaleTimeString()}
+        </Text>
+      )}
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={reminderDate || new Date()}
+          mode="datetime"
+          display="spinner"
+          minimumDate={new Date()}
+          onChange={(event, date) => {
+            setShowDatePicker(false);
+            if (date) setReminderDate(date);
+          }}
+        />
+      )}
+
+      <View style={styles.separator} />
+
+      <FlatList
+        data={tasks}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={styles.task}>
+            <TouchableOpacity
+              style={styles.taskContent}
+              onPress={() => editTask({ ...item, completed: !item.completed })}
+            >
+              <Text style={item.completed ? styles.taskTitleDone : styles.taskTitle}>
+                {item.title}
+              </Text>
+              <Text style={item.completed ? styles.statusDone : styles.statusPending}>
+                {item.completed ? "// completada ✓" : "// pendiente"}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => handleRemove(item.id)}>
+              <Text style={styles.btnDel}>✕</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      />
+
+      {tasks.length > 0 && (
+        <Text style={styles.counter}>
+          {pendientes} pendientes · {completadas} completadas
+        </Text>
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: "#0A0E14",
   },
-  stepContainer: {
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#39BAE6",
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 12,
+    color: "#FF79C6",
+    fontFamily: "Courier",
+    marginBottom: 16,
+  },
+  inputRow: {
+    flexDirection: "row",
     gap: 8,
+    marginBottom: 18,
+  },
+  input: {
+    flex: 1,
+    backgroundColor: "#0D1016",
+    borderWidth: 1,
+    borderColor: "#1A1F29",
+    borderRadius: 10,
+    padding: 12,
+    color: "#AAD94C",
+    fontSize: 14,
+    fontFamily: "Courier",
+  },
+  btnAdd: {
+    backgroundColor: "#FF8F40",
+    borderRadius: 10,
+    paddingHorizontal: 18,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  btnAddText: {
+    color: "#fff",
+    fontSize: 22,
+    fontWeight: "700",
+  },
+  btnClock: {
+    backgroundColor: "#1A1F29",
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#1A1F29",
+  },
+  btnClockText: {
+    fontSize: 18,
+  },
+  reminderText: {
+    color: "#FF8F40",
+    fontSize: 12,
+    fontFamily: "Courier",
+    marginBottom: 10,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: "#1A1F29",
+    marginBottom: 12,
+  },
+  task: {
+    backgroundColor: "#0D1016",
+    borderRadius: 10,
+    padding: 14,
     marginBottom: 8,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#1A1F29",
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  taskContent: {
+    flex: 1,
+  },
+  taskTitle: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#D2A6FF",
+    fontFamily: "Courier",
+  },
+  taskTitleDone: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#5C6370",
+    fontFamily: "Courier",
+    textDecorationLine: "line-through",
+  },
+  statusPending: {
+    fontSize: 11,
+    color: "#FF8F40",
+    fontFamily: "Courier",
+    marginTop: 3,
+  },
+  statusDone: {
+    fontSize: 11,
+    color: "#AAD94C",
+    fontFamily: "Courier",
+    marginTop: 3,
+  },
+  btnDel: {
+    color: "#E06C75",
+    fontSize: 16,
+    fontWeight: "600",
+    paddingLeft: 12,
+  },
+  counter: {
+    color: "#5C6370",
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: 14,
+    fontFamily: "Courier",
+  },
+  loadingText: {
+    color: "#39BAE6",
+    fontSize: 16,
+    textAlign: "center",
+    marginTop: 40,
+  },
+  errorText: {
+    color: "#E06C75",
+    fontSize: 16,
+    textAlign: "center",
+    marginTop: 40,
   },
 });
